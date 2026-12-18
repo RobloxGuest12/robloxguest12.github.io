@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morse Tree Practice</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:#111c31;
+    --line:#263656;
+    --text:#e7eef8;
+    --muted:#93a4bd;
+    --cyan:#38bdf8;
+    --amber:#f59e0b;
+    --green:#34d399;
+    --red:#f87171;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, #1c2f55 0%, transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, #12303f 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{max-width:1280px;margin:0 auto;padding:18px 18px 28px}
+  button{font-family:inherit}
+  button:focus-visible, input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  /* ---------- header ---------- */
+  .topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{flex:none;width:56px;height:56px;border-radius:16px;background:linear-gradient(145deg,#1b2c4f,#111c31);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .brand h1{margin:0;font-size:26px;letter-spacing:.01em}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
+  .tabs{display:flex;gap:6px;background:#0d1729;border:1px solid var(--line);border-radius:999px;padding:5px}
+  .tab{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;cursor:pointer;transition:all .15s}
+  .tab:hover{color:var(--text)}
+  .tab.active{background:linear-gradient(180deg,#2a4a7f,#1d3a68);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+
+  /* ---------- layout / cards ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:18px;align-items:start}
+  .card{background:linear-gradient(180deg,#13213c,#101b30);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 14px 34px rgba(0,0,0,.32)}
+  .card h2{margin:0;font-size:18px}
+  .card h3{margin:0 0 12px;font-size:15px}
+  .muted{color:var(--muted)}
+  .small{font-size:12.5px}
+  .side{display:flex;flex-direction:column;gap:18px}
+  .dotc{color:var(--cyan);font-weight:800}
+  .dashc{color:var(--amber);font-weight:800}
+
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .card-head p{margin:4px 0 0;font-size:13px}
+  .view-controls{display:flex;gap:6px;align-items:center}
+  .view-controls button{background:#0d1729;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;cursor:pointer}
+  .view-controls button:hover{border-color:var(--cyan)}
+
+  /* ---------- tree ---------- */
+  .svg-wrap{
+    position:relative;aspect-ratio:780/502;overflow:hidden;border-radius:14px;
+    border:1px solid var(--line);cursor:grab;touch-action:none;
+    background-color:#0a1425;
+    background-image:radial-gradient(circle,#1b2a47 1px,transparent 1.2px);
+    background-size:24px 24px;
+  }
+  .svg-wrap:active{cursor:grabbing}
+  .svg-wrap svg{width:100%;height:100%;display:block}
+  .svg-hint{position:absolute;right:10px;bottom:10px;font-size:11.5px;color:var(--muted);background:rgba(10,18,33,.82);border:1px solid var(--line);padding:5px 10px;border-radius:999px;pointer-events:none}
+
+  #treeSvg .edge{stroke:#2b3c5f;stroke-width:2.5;transition:stroke .15s, stroke-width .15s}
+  #treeSvg .edge.path-dot{stroke:var(--cyan);stroke-width:4.5}
+  #treeSvg .edge.path-dash{stroke:var(--amber);stroke-width:4.5}
+  #treeSvg .edge-label{fill:#5d7396;font-size:16px;font-weight:800;text-anchor:middle;pointer-events:none}
+  #treeSvg .edge-label.path-dot{fill:var(--cyan)}
+  #treeSvg .edge-label.path-dash{fill:var(--amber)}
+
+  #treeSvg .node{cursor:pointer}
+  #treeSvg .node .main{fill:#16263f;stroke:#3d5580;stroke-width:2;transition:all .15s}
+  #treeSvg .node.has-char .main{fill:#1d2f52;stroke:#55719f}
+  #treeSvg .node.empty .main{fill:#0c1626;stroke:#26365a;stroke-dasharray:3 3}
+  #treeSvg .node:hover .main{stroke:var(--cyan);stroke-width:3}
+  #treeSvg .node.path .main{stroke:var(--cyan);stroke-width:3.5;fill:#0d3a4f}
+  #treeSvg .node.current .main{stroke:var(--amber);stroke-width:4.5;fill:#4a3208}
+  #treeSvg .node.root .main{fill:#2b3d5f;stroke:#8fa8cc}
+  #treeSvg .node text{fill:#dce8f8;font-size:18px;font-weight:800;text-anchor:middle;pointer-events:none}
+  #treeSvg .node.root text{font-size:10.5px;letter-spacing:.06em;fill:#fff}
+  #treeSvg .node.depth4 text{font-size:19px}
+  #treeSvg .node.depth5 text{font-size:13px}
+  #treeSvg .node .pulse{fill:none;stroke:var(--amber);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none}
+  #treeSvg .node.current .pulse{animation:pulse 1.15s ease-out infinite}
+  @keyframes pulse{0%{opacity:.95;transform:scale(.7)}70%{opacity:0;transform:scale(1.3)}100%{opacity:0;transform:scale(1.3)}}
+
+  .node-info{margin-top:11px;min-height:24px;font-size:14px;color:#c7d5ea;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .node-info .ni-sym{color:var(--amber);font-weight:800;letter-spacing:.1em}
+
+  /* ---------- learn chips ---------- */
+  .chips-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+  .chips-head h3{margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{width:56px;padding:8px 2px 6px;border-radius:12px;background:#0d1830;border:1px solid var(--line);color:var(--text);cursor:pointer;text-align:center;transition:all .12s}
+  .chip b{display:block;font-size:18px;line-height:1.1}
+  .chip span{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+  .chip:hover{border-color:var(--cyan);transform:translateY(-1px)}
+  .chip.active{border-color:var(--amber);background:#3a2a0e;box-shadow:0 0 0 1px var(--amber) inset}
+
+  /* ---------- quiz ---------- */
+  .quiz-banner{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(180deg,#2a2110,#1c170a);border:1px solid #6b4e12;border-radius:14px;padding:14px 18px;margin-bottom:14px}
+  .quiz-label{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--amber)}
+  .quiz-target{font-size:56px;font-weight:900;line-height:1.05}
+  #quizHint{min-height:18px;font-size:14px}
+  .quiz-stats{display:flex;gap:8px;flex-wrap:wrap}
+  .stat{background:#0d1830;border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center;min-width:76px}
+  .stat .v{display:block;font-size:20px;font-weight:800}
+  .stat .k{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+  #quizFeedback{min-height:22px;font-weight:700;font-size:14px;margin-top:8px;max-width:340px}
+  #quizFeedback.good{color:var(--green)}
+  #quizFeedback.bad{color:var(--red)}
+
+  /* ---------- controls ---------- */
+  .readout-label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .current-symbols{min-height:56px;display:flex;align-items:center;font-size:40px;font-weight:900;letter-spacing:.16em;line-height:1.1}
+  .current-symbols .placeholder{color:#546a8c;font-size:32px;opacity:.55}
+  .sym-dot{color:var(--cyan)}
+  .sym-dash{color:var(--amber)}
+  .current-symbols.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+  .current-preview{min-height:22px;font-size:14.5px;color:#c7d5ea}
+  .current-preview.is-error{color:var(--red);font-weight:700}
+  .current-preview.flash-msg{color:var(--green);font-weight:700}
+
+  .idle-track{height:6px;background:#0a1425;border:1px solid var(--line);border-radius:999px;margin-top:10px;overflow:hidden}
+  .idle-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--amber));border-radius:999px}
+  .idle-caption{font-size:12px;color:var(--muted);margin-top:6px}
+
+  .output-box{margin-top:16px;background:#0a1425;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .output-text{min-height:38px;font-size:27px;font-weight:800;letter-spacing:.07em;word-break:break-all;white-space:pre-wrap;margin-top:4px}
+  .output-text .placeholder{color:#546a8c;font-size:15px;font-weight:400;letter-spacing:0}
+
+  .press-zone{margin-top:18px;display:flex;flex-direction:column;align-items:center}
+  .press-row{display:flex;align-items:center;gap:14px}
+  .lamp-wrap{width:60px;text-align:center;flex:none}
+  .lamp{width:48px;height:48px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 32%,#2a3c5e,#16233e);border:2px solid #31497a;transition:all .07s}
+  .lamp.on{background:radial-gradient(circle at 35% 32%,#ffe9b0,#f59e0b);border-color:#fbbf24;box-shadow:0 0 26px rgba(245,158,11,.75),0 0 60px rgba(245,158,11,.35)}
+  .lamp-wrap span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--muted);margin-top:6px}
+  .lamp-spacer{width:60px;flex:none}
+
+  .hold-btn{
+    position:relative;flex:none;width:min(208px,56vw);aspect-ratio:1;border-radius:50%;padding:0;cursor:pointer;
+    background:radial-gradient(circle at 35% 28%,#2d4066,#17263f 70%);
+    border:2px solid #3d5580;color:var(--text);
+    box-shadow:0 14px 30px rgba(0,0,0,.45), inset 0 2px 6px rgba(255,255,255,.08), inset 0 -8px 16px rgba(0,0,0,.35);
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    transition:transform .08s, box-shadow .15s, border-color .15s;
+  }
+  .hold-btn.pressing{transform:scale(.962)}
+  .hold-btn.sounding{border-color:var(--amber);box-shadow:0 0 0 6px rgba(245,158,11,.16),0 0 44px rgba(245,158,11,.45),0 14px 30px rgba(0,0,0,.45)}
+  .hold-btn .ring{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);transform:rotate(-90deg);pointer-events:none}
+  .hold-btn .ring .track{fill:none;stroke:#22345a;stroke-width:7}
+  .hold-btn .ring .fg{fill:none;stroke:var(--cyan);stroke-width:7;stroke-linecap:round;transition:stroke .12s}
+  .hold-btn.dash-state .ring .fg{stroke:var(--amber)}
+  .hold-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;pointer-events:none;padding:0 26px}
+  .hold-main{font-size:46px;line-height:1;color:var(--cyan);font-weight:900}
+  .hold-btn.dash-state .hold-main{color:var(--amber)}
+  .hold-state{font-size:15px;font-weight:800;letter-spacing:.1em;margin-top:10px;text-align:center}
+  .hold-sub{font-size:12px;color:var(--muted);margin-top:4px;text-align:center}
+
+  .meter-wrap{width:100%;max-width:330px;margin-top:16px}
+  .meter{position:relative;height:11px;background:#0a1425;border:1px solid var(--line);border-radius:999px}
+  .meter-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:var(--cyan);border-radius:999px}
+  .meter-fill.dash{background:var(--amber)}
+  .meter-mark{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff;border-radius:2px;opacity:.85}
+  .meter-labels{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-top:6px}
+  .meter-labels .l{color:var(--cyan)}
+  .meter-labels .r{color:var(--amber)}
+
+  kbd{background:#0d1830;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:11.5px;font-family:inherit;color:#c7d5ea}
+
+  .action-row{display:grid;grid-template-columns:1fr 1.25fr 1fr .85fr;gap:8px;margin-top:18px}
+  .btn{background:#0d1830;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 10px;font-size:14px;font-weight:700;cursor:pointer;transition:all .12s}
+  .btn:hover{border-color:var(--cyan)}
+  .btn.primary{background:linear-gradient(180deg,#166e99,#0e5a80);border-color:#2b93c4}
+  .btn.primary:hover{border-color:var(--cyan)}
+  .btn.danger:hover{border-color:var(--red);color:#fecaca}
+  .btn.small{padding:8px 12px;font-size:13px}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn:disabled:hover{border-color:var(--line)}
+
+  .playback-panel{margin-top:16px;background:#0a1425;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .playback-panel label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .play-row{display:flex;gap:8px;margin-top:9px}
+  .play-row input{flex:1;min-width:0;background:#0d1830;border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:16px;font-weight:700;letter-spacing:.06em;padding:10px 12px;text-transform:uppercase}
+  #playStatus{margin-top:9px;font-size:13px;min-height:18px}
+
+  /* ---------- settings / help ---------- */
+  .slider-row{margin-bottom:14px}
+  .slider-row .s-head{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}
+  .slider-row .s-head b{font-weight:700}
+  .slider-row .s-val{color:var(--cyan);font-weight:800}
+  .slider-row p{margin:0;font-size:12px;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin-top:4px}
+  .check{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;color:#c7d5ea}
+  .check input{width:17px;height:17px;accent-color:var(--amber);cursor:pointer}
+
+  .help-card ol{margin:0;padding-left:20px;color:#c7d5ea;font-size:13.5px;line-height:1.55}
+  .help-card li{margin-bottom:5px}
+  .help-card .tip{margin-top:10px;font-size:13px}
+
+  footer{text-align:center;color:#5d7396;font-size:12.5px;margin-top:18px}
+
+  @media (max-width:1020px){
+    .layout{grid-template-columns:1fr}
+    .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+    .control-card{grid-column:1 / -1}
+  }
+  @media (max-width:680px){
+    .app{padding:12px 12px 22px}
+    .brand h1{font-size:21px}
+    .side{display:flex}
+    .svg-wrap{height:auto}
+    .svg-hint{display:none}
+    .action-row{grid-template-columns:1fr 1fr}
+    .lamp-spacer{display:none}
+    .lamp-wrap{width:46px}
+    .lamp{width:38px;height:38px}
+    .checks{grid-template-columns:1fr}
+    .quiz-target{font-size:44px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="8" r="4" fill="#f59e0b"/>
+          <path d="M24 12 L13 24 M24 12 L35 24 M13 28 L6 39 M13 28 L20 39 M35 28 L28 39 M35 28 L42 39" stroke="#55719f" stroke-width="2"/>
+          <circle cx="13" cy="25" r="3.4" fill="#38bdf8"/>
+          <circle cx="35" cy="25" r="3.4" fill="#f59e0b"/>
+          <circle cx="6" cy="40" r="3" fill="#93a4bd"/>
+          <circle cx="20" cy="40" r="3" fill="#93a4bd"/>
+          <circle cx="28" cy="40" r="3" fill="#93a4bd"/>
+          <circle cx="42" cy="40" r="3" fill="#93a4bd"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Morse Tree Practice</h1>
+        <p>Tap for a dot (left) &middot; hold for a dash (right) &middot; pause to finish a letter</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Mode">
+      <button class="tab active" data-mode="free">Free practice</button>
+      <button class="tab" data-mode="quiz">Quiz</button>
+      <button class="tab" data-mode="play">Playback</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+
+    <!-- ======= Tree column ======= -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Morse tree</h2>
+          <p class="muted"><span class="dotc">&#9679;</span> Dot goes <b>left</b> &middot; <span class="dashc">&mdash;</span> Dash goes <b>right</b></p>
+        </div>
+        <div class="view-controls">
+          <button id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+          <button id="zoomInBtn" aria-label="Zoom in">+</button>
+          <button id="fitBtn">Fit tree</button>
+        </div>
+      </div>
+
+      <div id="quizBanner" class="quiz-banner" hidden>
+        <div>
+          <span class="quiz-label">PRACTICE THIS LETTER</span>
+          <div id="quizTarget" class="quiz-target">A</div>
+          <div id="quizHint" class="muted"></div>
+        </div>
+        <div class="quiz-stats">
+          <div class="stat"><span class="v" id="scoreVal">0</span><span class="k">Correct</span></div>
+          <div class="stat"><span class="v" id="streakVal">0</span><span class="k">Streak</span></div>
+          <div class="stat"><span class="v" id="bestVal">0</span><span class="k">Best</span></div>
+          <div class="stat"><span class="v" id="accVal">100%</span><span class="k">Accuracy</span></div>
+        </div>
+        <div>
+          <button id="newQuizBtn" class="btn small">Restart quiz</button>
+          <div id="quizFeedback" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div id="svgWrap" class="svg-wrap">
+        <svg id="treeSvg" role="img" aria-label="Morse code binary tree. Left branch is a dot, right branch is a dash.">
+          <g id="viewport">
+            <g id="edgesG"></g>
+            <g id="labelsG"></g>
+            <g id="nodesG"></g>
+          </g>
+        </svg>
+        <div class="svg-hint">Drag to pan &middot; Scroll to zoom &middot; Click a node to jump there</div>
+      </div>
+      <div id="nodeInfo" class="node-info"></div>
+
+      <div id="learnChipsWrap">
+        <div class="chips-head">
+          <h3>Learn a pattern</h3>
+          <span class="muted small">Click a letter to watch it traced through the tree</span>
+        </div>
+        <div id="chips" class="chips"></div>
+      </div>
+    </section>
+
+    <!-- ======= Side column ======= -->
+    <div class="side">
+      <section class="card control-card">
+        <div class="readout-label">Current code</div>
+        <div id="currentSymbols" class="current-symbols" aria-live="polite"><span class="placeholder">&#8226; &mdash; &#8226; &mdash;</span></div>
+        <div id="currentPreview" class="current-preview">At the root &mdash; press the button to start</div>
+        <div class="idle-track"><div id="idleBar" class="idle-bar"></div></div>
+        <div id="idleCaption" class="idle-caption">Pause briefly to finish the letter, or press Done / Enter.</div>
+
+        <div class="output-box">
+          <span id="outputLabel" class="readout-label">Decoded message</span>
+          <div id="outputText" class="output-text" aria-live="polite"></div>
+        </div>
+
+        <div class="press-zone">
+          <div class="press-row">
+            <div class="lamp-wrap">
+              <div id="flashLight" class="lamp" aria-hidden="true"></div>
+              <span>SIGNAL</span>
+            </div>
+            <button id="holdBtn" class="hold-btn" aria-label="Press and hold: quick tap for a dot, hold longer for a dash">
+              <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="track" cx="100" cy="100" r="88"></circle>
+                <circle id="ringFg" class="fg" cx="100" cy="100" r="88"></circle>
+              </svg>
+              <span class="hold-inner">
+                <span id="holdMain" class="hold-main">&#9679;</span>
+                <span id="holdState" class="hold-state">PRESS &amp; HOLD</span>
+                <span id="holdSub" class="hold-sub">tap = dot &middot; hold = dash</span>
+              </span>
+            </button>
+            <div class="lamp-spacer"></div>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter">
+              <div id="meterFill" class="meter-fill"></div>
+              <div id="meterMark" class="meter-mark"></div>
+            </div>
+            <div class="meter-labels"><span class="l">&#9679; DOT</span><span class="r">DASH &#8212;</span></div>
+          </div>
+          <p class="muted small" style="margin:12px 0 0;text-align:center">or hold <kbd>Space</kbd> &middot; <kbd>Enter</kbd> finish letter &middot; <kbd>&#9003;</kbd> undo &middot; <kbd>Esc</kbd> back to root</p>
+        </div>
+
+        <div class="action-row">
+          <button id="undoBtn" class="btn">&#9003; Undo</button>
+          <button id="doneBtn" class="btn primary">&#10003; Done letter</button>
+          <button id="spaceBtn" class="btn">&#9251; Word space</button>
+          <button id="clearBtn" class="btn danger">Clear</button>
+        </div>
+
+        <div id="playbackPanel" class="playback-panel" hidden>
+          <label for="playInput">Text to play</label>
+          <div class="play-row">
+            <input id="playInput" type="text" value="SOS HELLO" maxlength="80" autocomplete="off" spellcheck="false">
+            <button id="playBtn" class="btn primary">&#9654; Play</button>
+            <button id="stopBtn" class="btn danger" hidden>&#9632; Stop</button>
+          </div>
+          <div id="playStatus" class="muted">Plays the tone + light and traces the path through the tree.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Settings</h3>
+        <div class="slider-row">
+          <div class="s-head"><b>Tap / hold cutoff</b><span id="thresholdVal" class="s-val">210 ms</span></div>
+          <input id="thresholdRange" type="range" min="120" max="400" step="10" value="210">
+          <p>Shorter than this = dot, longer = dash.</p>
+        </div>
+        <div class="slider-row">
+          <div class="s-head"><b>Letter gap</b><span id="gapVal" class="s-val">1100 ms</span></div>
+          <input id="gapRange" type="range" min="600" max="2000" step="100" value="1100">
+          <p>Pause this long and the letter is finished for you.</p>
+        </div>
+        <div class="slider-row">
+          <div class="s-head"><b>Playback speed</b><span id="speedVal" class="s-val">16 wpm</span></div>
+          <input id="speedRange" type="range" min="8" max="35" step="1" value="16">
+          <p>Used by Playback mode.</p>
+        </div>
+        <div class="checks">
+          <label class="check"><input id="soundToggle" type="checkbox" checked> Sound on/off</label>
+          <label class="check"><input id="digitsToggle" type="checkbox"> Quiz includes digits</label>
+          <label class="check"><input id="hintToggle" type="checkbox"> Quiz shows code hint</label>
+        </div>
+      </section>
+
+      <section class="card help-card">
+        <h3>How to practice</h3>
+        <ol>
+          <li><b>Tap</b> the big button for a <span class="dotc">&#9679;</span> dot &mdash; you walk <b>left</b>.</li>
+          <li><b>Hold</b> it past the white tick for a <span class="dashc">&mdash;</span> dash &mdash; you walk <b>right</b>. The ring turning orange (and a little tick sound) means &ldquo;dash&rdquo;.</li>
+          <li>Stop on a letter, then <b>pause</b>, or press <b>Done</b> / <kbd>Enter</kbd>. You jump back to the root for the next letter.</li>
+          <li>Try <b>SOS</b>: &#9679;&#9679;&#9679; &mdash; &#8212;&#8212;&#8212; &mdash; &#9679;&#9679;&#9679;</li>
+          <li>When it feels easy, switch to <b>Quiz</b> and chase a streak.</li>
+        </ol>
+        <p class="tip muted">Tip: hover or click any node to see its letter and code. Use + / &minus; or drag to look closer &mdash; the view never moves on its own.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>One single HTML file &mdash; save it anywhere and open it offline. No internet, no install.</footer>
+</div>
+<noscript><p style="text-align:center;color:#f87171">This practice app needs JavaScript enabled.</p></noscript>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= data ================= */
+  var CHAR_TO_CODE = {
+    'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....',
+    'I':'..','J':'.---','K':'-.-','L':'.-..','M':'--','N':'-.','O':'---',
+    'P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-','U':'..-','V':'...-','W':'.--',
+    'X':'-..-','Y':'-.--','Z':'--..',
+    '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'
+  };
+
+  var CODE_TO_CHAR = {};
+  Object.keys(CHAR_TO_CODE).forEach(function(ch){ CODE_TO_CHAR[CHAR_TO_CODE[ch]] = ch; });
+
+  var MAX_DEPTH = 5;
+  // Compact layout: the 16 letter slots at depth 4 set the width, and digit
+  // children (depth 5) tuck in just under their parent letter instead of
+  // taking a full leaf slot -- so the whole tree fits a phone screen.
+  var NODE_X = 48, LEVEL_H = 84, MARGIN_X = 30, MARGIN_TOP = 40, DIGIT_OFFSET = 13;
+  var TOTAL_W = 15 * NODE_X + 2 * MARGIN_X;
+  var TOTAL_H = MARGIN_TOP + MAX_DEPTH * LEVEL_H + 42;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  /* ================= dom refs ================= */
+  function el(id){ return document.getElementById(id); }
+  var svgWrap = el('svgWrap'), viewport = el('viewport');
+  var edgesG = el('edgesG'), labelsG = el('labelsG'), nodesG = el('nodesG');
+  var nodeInfo = el('nodeInfo'), chipsEl = el('chips'), learnWrap = el('learnChipsWrap');
+  var currentSymbols = el('currentSymbols'), currentPreview = el('currentPreview');
+  var idleBar = el('idleBar'), idleCaption = el('idleCaption');
+  var outputLabel = el('outputLabel'), outputText = el('outputText');
+  var holdBtn = el('holdBtn'), ringFg = el('ringFg'), holdMain = el('holdMain'), holdState = el('holdState'), holdSub = el('holdSub');
+  var flashLight = el('flashLight'), meterFill = el('meterFill'), meterMark = el('meterMark');
+  var undoBtn = el('undoBtn'), doneBtn = el('doneBtn'), spaceBtn = el('spaceBtn'), clearBtn = el('clearBtn');
+  var quizBanner = el('quizBanner'), quizTarget = el('quizTarget'), quizHint = el('quizHint'), quizFeedback = el('quizFeedback');
+  var scoreVal = el('scoreVal'), streakVal = el('streakVal'), bestVal = el('bestVal'), accVal = el('accVal');
+  var playbackPanel = el('playbackPanel'), playInput = el('playInput'), playBtn = el('playBtn'), stopBtn = el('stopBtn'), playStatus = el('playStatus');
+  var thresholdRange = el('thresholdRange'), thresholdVal = el('thresholdVal');
+  var gapRange = el('gapRange'), gapVal = el('gapVal');
+  var speedRange = el('speedRange'), speedVal = el('speedVal');
+  var soundToggle = el('soundToggle'), digitsToggle = el('digitsToggle'), hintToggle = el('hintToggle');
+
+  var RING_C = 2 * Math.PI * 88;
+  ringFg.setAttribute('stroke-dasharray', RING_C.toFixed(1));
+  ringFg.setAttribute('stroke-dashoffset', RING_C.toFixed(1));
+
+  /* ================= state ================= */
+  var mode = 'free';               // 'free' | 'quiz' | 'play'
+  var currentPath = '';
+  var output = '';
+  var quizTrail = '';
+  var quiz = { target:'', correct:0, attempts:0, streak:0, best:0 };
+  var quizLock = false, quizNextTimer = null;
+  var idleTimer = null, transientTimer = null, shakeTimer = null;
+  var pressing = false, pressStart = 0, pressRAF = null, pressCrossed = false;
+  var playing = false, animating = false, playToken = 0, animToken = 0;
+  var nodeByPath = new Map();
+  var rootNode = null;
+
+  function getThreshold(){ return parseInt(thresholdRange.value, 10); }
+  function getGap(){ return parseInt(gapRange.value, 10); }
+  function getUnit(){ return 1200 / parseInt(speedRange.value, 10); }
+  function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+  function clamp(v, a, b){ return Math.min(b, Math.max(a, v)); }
+  function displaySymbols(code){
+    return code.split('').map(function(s){ return s === '.' ? '\u2022' : '\u2014'; }).join(' ');
+  }
+  function compactSymbols(code){
+    return code.split('').map(function(s){ return s === '.' ? '\u2022' : '\u2014'; }).join('');
+  }
+
+  /* ================= audio ================= */
+  var audioCtx = null, oscNode = null, gainNode = null;
+  function ensureAudio(){
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function startTone(){
+    if(!soundToggle.checked || !audioCtx || oscNode) return;
+    try{
+      var t = audioCtx.currentTime;
+      oscNode = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      oscNode.type = 'sine';
+      oscNode.frequency.value = 680;
+      gainNode.gain.setValueAtTime(0.0001, t);
+      gainNode.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      oscNode.connect(gainNode); gainNode.connect(audioCtx.destination);
+      oscNode.start();
+    }catch(e){ oscNode = null; }
+  }
+  function stopTone(){
+    if(!oscNode || !audioCtx) return;
+    try{
+      var t = audioCtx.currentTime;
+      gainNode.gain.cancelScheduledValues(t);
+      gainNode.gain.setValueAtTime(Math.max(gainNode.gain.value, 0.0001), t);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, t + 0.015);
+      oscNode.stop(t + 0.05);
+    }catch(e){}
+    oscNode = null; gainNode = null;
+  }
+  function blip(freq, dur, delay, type, vol){
+    if(!soundToggle.checked || !audioCtx) return;
+    try{
+      var t = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    }catch(e){}
+  }
+  function successSound(){ ensureAudio(); blip(880, 0.12, 0, 'sine', 0.13); blip(1318, 0.16, 0.09, 'sine', 0.13); }
+  function errorSound(){ ensureAudio(); blip(165, 0.2, 0, 'sawtooth', 0.07); }
+
+  function setSignal(on){
+    flashLight.classList.toggle('on', on);
+    holdBtn.classList.toggle('sounding', on);
+  }
+
+  /* ================= tree build + render ================= */
+  function svgEl(tag, attrs){
+    var n = document.createElementNS(SVG_NS, tag);
+    if(attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function nodeRadius(node){
+    if(node.depth === 0) return 27;
+    if(node.char) return node.depth === 5 ? 11 : (node.depth === 4 ? 22 : 21);
+    return node.depth === 5 ? 4 : 10;
+  }
+  function buildTree(){
+    var leafIndex = 0;
+    function build(path, depth){
+      var node = {
+        path: path, depth: depth,
+        char: CODE_TO_CHAR[path] || '',
+        x: 0, y: MARGIN_TOP + depth * LEVEL_H,
+        children: {}
+      };
+      nodeByPath.set(path, node);
+      if(depth === MAX_DEPTH){
+        return node; // x is set by the parent (compact digit row)
+      }
+      if(depth === MAX_DEPTH - 1){
+        node.x = MARGIN_X + leafIndex * NODE_X;
+        leafIndex++;
+        ['.', '-'].forEach(function(sym){
+          var child = build(path + sym, depth + 1);
+          child.x = node.x + (sym === '.' ? -DIGIT_OFFSET : DIGIT_OFFSET);
+          node.children[sym] = child;
+        });
+        return node;
+      }
+      node.children['.'] = build(path + '.', depth + 1);
+      node.children['-'] = build(path + '-', depth + 1);
+      node.x = (node.children['.'].x + node.children['-'].x) / 2;
+      return node;
+    }
+    rootNode = build('', 0);
+  }
+  function renderTree(){
+    void edgesG; void labelsG; void nodesG;
+    edgesG.innerHTML = ''; labelsG.innerHTML = ''; nodesG.innerHTML = '';
+
+    function walk(node){
+      ['.', '-'].forEach(function(sym){
+        var child = node.children[sym];
+        if(!child) return;
+        if(child.depth === 5 && !child.char) return; // empty digit slots aren't drawn
+        var cls = 'edge ' + (sym === '.' ? 'edge-dot' : 'edge-dash');
+        var line = svgEl('line', {
+          'class': cls, 'data-path': child.path,
+          x1: node.x.toFixed(1), y1: node.y.toFixed(1),
+          x2: child.x.toFixed(1), y2: child.y.toFixed(1)
+        });
+        edgesG.appendChild(line);
+
+        if(child.depth < 5){
+          var label = svgEl('text', {
+            'class': 'edge-label ' + (sym === '.' ? 'edge-dot' : 'edge-dash'),
+            'data-path': child.path,
+            x: ((node.x + child.x) / 2).toFixed(1),
+            y: ((node.y + child.y) / 2 - 7).toFixed(1)
+          });
+          label.textContent = sym === '.' ? '\u2022' : '\u2014';
+          labelsG.appendChild(label);
+        }
+
+        walk(child);
+      });
+    }
+    walk(rootNode);
+
+    var all = [];
+    (function collect(n){
+      if(!(n.depth === 5 && !n.char)) all.push(n);
+      ['.','-'].forEach(function(s){ if(n.children[s]) collect(n.children[s]); });
+    })(rootNode);
+
+    all.forEach(function(node){
+      var r = nodeRadius(node);
+      var cls = 'node depth' + node.depth +
+        (node.depth === 0 ? ' root' : '') +
+        (node.char ? ' has-char' : ' empty');
+      var g = svgEl('g', { 'class': cls, 'data-path': node.path });
+
+      var title = svgEl('title', {});
+      title.textContent = node.depth === 0 ? 'Root \u2014 start here'
+        : (node.char ? node.char + ' \u00B7 ' : '') + displaySymbols(node.path) +
+          (node.char ? '' : ' (no letter \u2014 keep going)');
+      g.appendChild(title);
+
+      g.appendChild(svgEl('circle', { 'class': 'pulse', cx: node.x, cy: node.y, r: r + 9 }));
+      g.appendChild(svgEl('circle', { 'class': 'main', cx: node.x, cy: node.y, r: r }));
+
+      if(node.depth === 0 || node.char){
+        var txt = svgEl('text', { x: node.x, y: node.y, dy: '0.35em' });
+        txt.textContent = node.depth === 0 ? 'ROOT' : node.char;
+        g.appendChild(txt);
+      }
+
+      g.addEventListener('mouseenter', function(){ updateNodeInfo(node.path); });
+      g.addEventListener('mouseleave', function(){ updateNodeInfo(currentPath); });
+      g.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(Date.now() - lastPanEnd < 200) return;
+        cancelAnimations();
+        setPath(node.path);
+      });
+
+      nodesG.appendChild(g);
+    });
+  }
+
+  /* ================= view pan / zoom (manual only -- never moves on its own) ================= */
+  var view = { x: 0, y: 0, k: 1 };
+  var viewReady = false, userMovedView = false;
+  var viewAnimToken = 0, viewAnimRAF = null;
+
+  function applyView(){
+    viewport.setAttribute('transform', 'translate(' + view.x.toFixed(1) + ' ' + view.y.toFixed(1) + ') scale(' + view.k.toFixed(4) + ')');
+  }
+  function getFitView(){
+    var r = svgWrap.getBoundingClientRect();
+    var k = Math.min(r.width / TOTAL_W, r.height / TOTAL_H);
+    if(!k || k <= 0) k = 0.4;
+    return { k: k, x: (r.width - TOTAL_W * k) / 2, y: (r.height - TOTAL_H * k) / 2 };
+  }
+  function animateView(target, dur){
+    if(dur === undefined) dur = 380;
+    if(dur <= 0){
+      viewAnimToken++;
+      view = { x: target.x, y: target.y, k: target.k };
+      applyView();
+      return;
+    }
+    var token = ++viewAnimToken;
+    var start = { x: view.x, y: view.y, k: view.k };
+    var t0 = performance.now();
+    function frame(now){
+      if(token !== viewAnimToken) return;
+      var p = Math.min((now - t0) / dur, 1);
+      var e = 1 - Math.pow(1 - p, 3);
+      view = {
+        x: start.x + (target.x - start.x) * e,
+        y: start.y + (target.y - start.y) * e,
+        k: start.k + (target.k - start.k) * e
+      };
+      applyView();
+      if(p < 1) viewAnimRAF = requestAnimationFrame(frame);
+    }
+    if(viewAnimRAF) cancelAnimationFrame(viewAnimRAF);
+    viewAnimRAF = requestAnimationFrame(frame);
+  }
+  function fitView(animate){
+    var t = getFitView();
+    userMovedView = false;
+    viewReady = true;
+    if(animate) animateView(t, 420); else animateView(t, 0);
+  }
+  function zoomAt(cx, cy, factor){
+    var newK = clamp(view.k * factor, 0.12, 2.6);
+    var wx = (cx - view.x) / view.k;
+    var wy = (cy - view.y) / view.k;
+    view = { k: newK, x: cx - wx * newK, y: cy - wy * newK };
+    viewAnimToken++;
+    userMovedView = true;
+    applyView();
+  }
+
+  var panStart = null, panMoved = false, lastPanEnd = 0;
+  svgWrap.addEventListener('pointerdown', function(e){
+    if(e.target.closest && e.target.closest('.node')) return;
+    panStart = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+    panMoved = false;
+    viewAnimToken++;
+    try{ svgWrap.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  svgWrap.addEventListener('pointermove', function(e){
+    if(!panStart) return;
+    var dx = e.clientX - panStart.x, dy = e.clientY - panStart.y;
+    if(Math.abs(dx) + Math.abs(dy) > 4) panMoved = true;
+    if(panMoved){
+      view.x = panStart.vx + dx; view.y = panStart.vy + dy;
+      userMovedView = true;
+      applyView();
+    }
+  });
+  function endPan(){
+    if(panStart && panMoved) lastPanEnd = Date.now();
+    panStart = null;
+  }
+  svgWrap.addEventListener('pointerup', endPan);
+  svgWrap.addEventListener('pointercancel', endPan);
+  svgWrap.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var r = svgWrap.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0012));
+  }, { passive: false });
+
+  var resizeTimer = null;
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function(){
+        if(!viewReady || !userMovedView) fitView(false);
+      }, 140);
+    }).observe(svgWrap);
+  }
+  window.addEventListener('resize', function(){
+    if(!viewReady || !userMovedView) fitView(false);
+  });
+
+  el('zoomInBtn').addEventListener('click', function(){
+    var r = svgWrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.3);
+  });
+  el('zoomOutBtn').addEventListener('click', function(){
+    var r = svgWrap.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.3);
+  });
+  el('fitBtn').addEventListener('click', function(){ fitView(true); });
+
+  /* ================= readout / highlight ================= */
+  function updatePreviewForPath(){
+    var node = nodeByPath.get(currentPath);
+    var txt, isErr = false;
+    if(!currentPath) txt = 'At the root \u2014 press the button to start';
+    else if(node && node.char) txt = '= \u201C' + node.char + '\u201D  (' + displaySymbols(currentPath) + ') \u2014 pause or Done to finish';
+    else if(currentPath.length < MAX_DEPTH) txt = 'No letter for ' + displaySymbols(currentPath) + ' yet \u2014 keep going';
+    else { txt = 'Unknown code ' + displaySymbols(currentPath) + ' \u2014 no letter there'; isErr = true; }
+    currentPreview.textContent = txt;
+    currentPreview.classList.toggle('is-error', isErr);
+  }
+  function updateNodeInfo(path){
+    var node = nodeByPath.get(path);
+    if(!node) return;
+    if(path === ''){
+      nodeInfo.innerHTML = '<strong>ROOT</strong><span class="muted">\u2014 start here. Tap = \u2022 dot (left), hold = \u2014 dash (right).</span>';
+      return;
+    }
+    var head = node.char ? ('<strong style="font-size:17px">' + node.char + '</strong>') : '<strong class="muted">(empty node)</strong>';
+    var tail = node.char
+      ? '<span class="ni-sym">' + displaySymbols(path) + '</span><span class="muted">\u00B7 ' + (path.length >= MAX_DEPTH ? 'deepest level' : 'keep going left/right, or finish here') + '</span>'
+      : '<span class="ni-sym">' + displaySymbols(path) + '</span><span class="muted">\u00B7 no letter at this node \u2014 keep going</span>';
+    nodeInfo.innerHTML = head + tail;
+  }
+  function updateHighlight(){
+    document.querySelectorAll('#nodesG .node').forEach(function(g){
+      var p = g.getAttribute('data-path');
+      g.classList.toggle('path', !!p && currentPath.indexOf(p) === 0);
+      g.classList.toggle('current', p === currentPath);
+    });
+    document.querySelectorAll('#edgesG .edge').forEach(function(line){
+      var p = line.getAttribute('data-path');
+      var on = currentPath.indexOf(p) === 0;
+      line.classList.toggle('path-dot', on && p.charAt(p.length - 1) === '.');
+      line.classList.toggle('path-dash', on && p.charAt(p.length - 1) === '-');
+    });
+    document.querySelectorAll('#labelsG .edge-label').forEach(function(lab){
+      var p = lab.getAttribute('data-path');
+      var on = currentPath.indexOf(p) === 0;
+      lab.classList.toggle('path-dot', on && p.charAt(p.length - 1) === '.');
+      lab.classList.toggle('path-dash', on && p.charAt(p.length - 1) === '-');
+    });
+
+    if(currentPath){
+      currentSymbols.innerHTML = currentPath.split('').map(function(s){
+        return s === '.' ? '<span class="sym-dot">\u2022</span>' : '<span class="sym-dash">\u2014</span>';
+      }).join('');
+    } else {
+      currentSymbols.innerHTML = '<span class="placeholder">\u2022 \u2014 \u2022 \u2014</span>';
+    }
+
+    updatePreviewForPath();
+    updateNodeInfo(currentPath);
+  }
+
+  function clearTransient(){
+    if(transientTimer){ clearTimeout(transientTimer); transientTimer = null; }
+    currentPreview.classList.remove('flash-msg');
+  }
+  function setTransientPreview(text, ms){
+    clearTransient();
+    currentPreview.textContent = text;
+    currentPreview.classList.remove('is-error');
+    currentPreview.classList.add('flash-msg');
+    transientTimer = setTimeout(function(){
+      transientTimer = null;
+      currentPreview.classList.remove('flash-msg');
+      if(!pressing) updatePreviewForPath();
+    }, ms || 1400);
+  }
+
+  /* ================= idle (letter gap) timer ================= */
+  function stopIdleBar(){
+    idleBar.style.transition = 'none';
+    idleBar.style.width = '0%';
+    idleCaption.textContent = 'Pause briefly to finish the letter, or press Done / Enter.';
+  }
+  function startIdleBar(ms){
+    idleBar.style.transition = 'none';
+    idleBar.style.width = '100%';
+    void idleBar.offsetWidth;
+    idleBar.style.transition = 'width ' + ms + 'ms linear';
+    idleBar.style.width = '0%';
+    idleCaption.textContent = 'Finishing letter\u2026';
+  }
+  function cancelIdle(){
+    if(idleTimer){ clearTimeout(idleTimer); idleTimer = null; }
+    stopIdleBar();
+  }
+  function restartIdle(){
+    if(idleTimer){ clearTimeout(idleTimer); idleTimer = null; }
+    if(!currentPath || playing || animating){ stopIdleBar(); return; }
+    var gap = getGap();
+    startIdleBar(gap);
+    idleTimer = setTimeout(function(){
+      idleTimer = null;
+      stopIdleBar();
+      commitLetter();
+    }, gap);
+  }
+
+  /* ================= path / letter logic ================= */
+  function setPath(path, options){
+    options = options || {};
+    currentPath = path;
+    clearTransient();
+    updateHighlight();
+    if(options.idle === false) cancelIdle(); else restartIdle();
+  }
+
+  function shakeReadout(){
+    currentSymbols.classList.remove('shake');
+    void currentSymbols.offsetWidth;
+    currentSymbols.classList.add('shake');
+    if(shakeTimer) clearTimeout(shakeTimer);
+    shakeTimer = setTimeout(function(){ currentSymbols.classList.remove('shake'); }, 400);
+  }
+
+  function addSymbol(sym){
+    if(playing || animating) return;
+    if(mode === 'quiz' && quizLock){
+      setTransientPreview('Wait for the next letter\u2026', 1100);
+      return;
+    }
+    if(currentPath.length >= MAX_DEPTH){
+      shakeReadout();
+      errorSound();
+      setTransientPreview('That\u2019s the deepest level \u2014 pause or press Done to finish this letter.', 1500);
+      restartIdle();
+      return;
+    }
+    ensureAudio();
+    setPath(currentPath + sym);
+  }
+
+  function updateOutput(){
+    var txt = mode === 'quiz' ? quizTrail : output;
+    if(!txt){
+      outputText.innerHTML = '<span class="placeholder">' +
+        (mode === 'quiz' ? 'Your answers will appear here' : 'Your decoded message will appear here') + '</span>';
+    } else {
+      outputText.textContent = txt.charAt(txt.length - 1) === ' ' ? txt.slice(0, -1) + '\u2423' : txt;
+    }
+  }
+
+  function commitLetter(){
+    if(playing || animating) return;
+    if(!currentPath) return;
+    cancelIdle();
+    var code = currentPath;
+    var ch = CODE_TO_CHAR[code] || null;
+
+    if(mode === 'quiz'){
+      evaluateQuiz(code, ch);
+      setPath('', { idle: false });
+      return;
+    }
+
+    output += ch || '?';
+    updateOutput();
+    setPath('', { idle: false });
+    if(ch){
+      setTransientPreview('Added \u201C' + ch + '\u201D  (' + displaySymbols(code) + ')', 1300);
+    } else {
+      shakeReadout();
+      errorSound();
+      setTransientPreview('Unknown code ' + displaySymbols(code) + ' \u2014 added as ?', 1600);
+    }
+  }
+
+  function undoSymbol(){
+    if(playing || animating) return;
+    if(mode === 'quiz' && quizLock) return;
+    if(currentPath){
+      setPath(currentPath.slice(0, -1));
+    } else if(mode === 'quiz'){
+      if(quizTrail){ quizTrail = quizTrail.slice(0, -1); updateOutput(); updatePreviewForPath(); }
+    } else if(output){
+      output = output.slice(0, -1);
+      updateOutput();
+      updatePreviewForPath();
+    }
+  }
+
+  function wordSpace(){
+    if(mode !== 'free') return;
+    var hadPath = !!currentPath;
+    if(hadPath) commitLetter();
+    if(output && output.charAt(output.length - 1) !== ' '){
+      output += ' ';
+      updateOutput();
+      setTransientPreview('Word space added', 1100);
+    }
+  }
+
+  function clearAll(){
+    cancelAnimations();
+    output = '';
+    quizTrail = '';
+    updateOutput();
+    setPath('', { idle: false });
+    if(viewReady) fitView(true);
+  }
+
+  /* ================= quiz ================= */
+  function getQuizPool(){
+    var pool = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    if(digitsToggle.checked) pool = pool.concat('0123456789'.split(''));
+    return pool;
+  }
+  function updateQuizStats(){
+    scoreVal.textContent = quiz.correct;
+    streakVal.textContent = quiz.streak;
+    bestVal.textContent = quiz.best;
+    accVal.textContent = quiz.attempts ? Math.round(quiz.correct / quiz.attempts * 100) + '%' : '100%';
+  }
+  function updateQuizHint(){
+    quizHint.textContent = (hintToggle.checked && quiz.target)
+      ? 'Code: ' + displaySymbols(CHAR_TO_CODE[quiz.target]) : '';
+  }
+  function newTarget(){
+    var pool = getQuizPool();
+    var next = quiz.target;
+    var guard = 0;
+    while(pool.length > 1 && next === quiz.target && guard++ < 20){
+      next = pool[Math.floor(Math.random() * pool.length)];
+    }
+    quiz.target = next;
+    quizLock = false;
+    quizTarget.textContent = next;
+    updateQuizHint();
+    quizFeedback.textContent = '';
+    quizFeedback.className = '';
+  }
+  function restartQuiz(){
+    if(quizNextTimer){ clearTimeout(quizNextTimer); quizNextTimer = null; }
+    quiz = { target: '', correct: 0, attempts: 0, streak: 0, best: 0 };
+    quizTrail = '';
+    quizLock = false;
+    updateOutput();
+    updateQuizStats();
+    setPath('', { idle: false });
+    newTarget();
+  }
+  function evaluateQuiz(code, ch){
+    quiz.attempts++;
+    quizTrail += ch || '?';
+    updateOutput();
+    var targetCode = CHAR_TO_CODE[quiz.target] || '';
+    if(ch === quiz.target){
+      quiz.correct++; quiz.streak++;
+      quiz.best = Math.max(quiz.best, quiz.streak);
+      quizFeedback.textContent = 'Correct! ' + quiz.target + ' is ' + displaySymbols(code) + '.';
+      quizFeedback.className = 'good';
+      successSound();
+    } else {
+      quiz.streak = 0;
+      quizFeedback.textContent = 'That was ' + (ch ? '\u201C' + ch + '\u201D' : 'not a letter') +
+        ' (' + displaySymbols(code) + '). ' + quiz.target + ' is ' + displaySymbols(targetCode) + '.';
+      quizFeedback.className = 'bad';
+      errorSound();
+    }
+    updateQuizStats();
+    quizLock = true;
+    if(quizNextTimer) clearTimeout(quizNextTimer);
+    quizNextTimer = setTimeout(function(){
+      quizNextTimer = null;
+      if(mode === 'quiz') newTarget();
+    }, ch === quiz.target ? 800 : 1800);
+  }
+  el('newQuizBtn').addEventListener('click', restartQuiz);
+
+  /* ================= press & hold ================= */
+  function resetPressVisuals(){
+    ringFg.setAttribute('stroke-dashoffset', RING_C.toFixed(1));
+    meterFill.style.width = '0%';
+    meterFill.classList.remove('dash');
+    holdBtn.classList.remove('pressing', 'dash-state');
+    holdMain.innerHTML = '&#9679;';
+    holdState.textContent = 'PRESS & HOLD';
+    holdSub.innerHTML = 'tap = dot &middot; hold = dash';
+  }
+  function pressLoop(now){
+    if(!pressing) return;
+    var elapsed = now - pressStart;
+    var thr = getThreshold();
+    var pct = Math.min(elapsed / (thr * 1.7), 1);
+    ringFg.setAttribute('stroke-dashoffset', (RING_C * (1 - pct)).toFixed(1));
+    meterFill.style.width = Math.min(elapsed / 600 * 100, 100) + '%';
+
+    if(elapsed >= thr && !pressCrossed){
+      pressCrossed = true;
+      holdBtn.classList.add('dash-state');
+      meterFill.classList.add('dash');
+      holdMain.innerHTML = '&mdash;';
+      holdState.textContent = 'DASH \u2014 RELEASE';
+      holdSub.textContent = 'let go now for a dash';
+      blip(950, 0.045, 0, 'sine', 0.06);
+    }
+    pressRAF = requestAnimationFrame(pressLoop);
+  }
+  function startPress(){
+    if(pressing) return;
+    cancelAnimations();
+    ensureAudio();
+    pressing = true;
+    pressCrossed = false;
+    pressStart = performance.now();
+    cancelIdle();
+    holdBtn.classList.add('pressing');
+    setSignal(true);
+    startTone();
+    holdMain.innerHTML = '&#9679;';
+    holdState.textContent = 'RELEASE FOR DOT';
+    holdSub.textContent = 'keep holding for a dash';
+    pressRAF = requestAnimationFrame(pressLoop);
+  }
+  function endPress(){
+    if(!pressing) return;
+    pressing = false;
+    if(pressRAF) cancelAnimationFrame(pressRAF);
+    var dur = performance.now() - pressStart;
+    stopTone();
+    setSignal(false);
+    resetPressVisuals();
+    try{ holdBtn.blur(); }catch(e){}
+    addSymbol(dur < getThreshold() ? '.' : '-');
+  }
+
+  holdBtn.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    try{ holdBtn.setPointerCapture(e.pointerId); }catch(err){}
+    startPress();
+  });
+  holdBtn.addEventListener('pointerup', function(e){ e.preventDefault(); endPress(); });
+  holdBtn.addEventListener('pointercancel', function(){ endPress(); });
+  holdBtn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  holdBtn.addEventListener('click', function(e){ e.preventDefault(); });
+
+  /* keyboard */
+  window.addEventListener('keydown', function(e){
+    var ae = document.activeElement;
+    if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+    if(e.code === 'Space'){
+      e.preventDefault();
+      if(!e.repeat) startPress();
+    } else if(e.key === 'Enter'){
+      e.preventDefault();
+      commitLetter();
+    } else if(e.key === 'Backspace'){
+      e.preventDefault();
+      undoSymbol();
+    } else if(e.key === 'Escape'){
+      e.preventDefault();
+      cancelAnimations();
+      if(currentPath) setPath('');
+    }
+  });
+  window.addEventListener('keyup', function(e){
+    if(e.code === 'Space'){
+      var ae = document.activeElement;
+      if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      endPress();
+    }
+  });
+
+  /* blur buttons after click so Space stays the hold key (not a re-click) */
+  document.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if(b) setTimeout(function(){ try{ b.blur(); }catch(err){} }, 0);
+  });
+
+  undoBtn.addEventListener('click', undoSymbol);
+  doneBtn.addEventListener('click', commitLetter);
+  spaceBtn.addEventListener('click', wordSpace);
+  clearBtn.addEventListener('click', clearAll);
+
+  /* ================= animations: playback + learn ================= */
+  function updatePlayUI(){
+    playBtn.hidden = playing;
+    stopBtn.hidden = !playing;
+  }
+  function stopPlayback(){
+    playToken++;
+    if(playing){ playing = false; stopTone(); setSignal(false); }
+    updatePlayUI();
+  }
+  function cancelAnimations(){
+    playToken++; animToken++;
+    playing = false; animating = false;
+    stopTone();
+    setSignal(false);
+    updatePlayUI();
+    document.querySelectorAll('.chip.active').forEach(function(c){ c.classList.remove('active'); });
+  }
+
+  async function playText(){
+    var text = playInput.value.toUpperCase().trim();
+    if(!text){ playStatus.textContent = 'Type something first, e.g. SOS.'; return; }
+    cancelAnimations();
+    ensureAudio();
+    var token = ++playToken;
+    playing = true;
+    updatePlayUI();
+    var unit = Math.max(getUnit(), 45);
+    setPath('', { idle: false });
+
+    for(var i = 0; i < text.length; i++){
+      if(token !== playToken) return;
+      var ch = text.charAt(i);
+      if(ch === ' '){
+        playStatus.textContent = 'Word space';
+        await sleep(unit * 4);
+        continue;
+      }
+      var code = CHAR_TO_CODE[ch];
+      if(!code){
+        playStatus.textContent = '\u201C' + ch + '\u201D isn\u2019t in the tree (A\u2013Z, 0\u20139) \u2014 skipping';
+        await sleep(unit * 2);
+        continue;
+      }
+      setPath('', { idle: false });
+      playStatus.textContent = 'Letter ' + ch + '  \u00B7  ' + displaySymbols(code);
+      for(var j = 0; j < code.length; j++){
+        if(token !== playToken) return;
+        var sym = code.charAt(j);
+        setPath(currentPath + sym, { idle: false });
+        startTone(); setSignal(true);
+        await sleep(sym === '.' ? unit : unit * 3);
+        stopTone(); setSignal(false);
+        await sleep(unit);
+      }
+      await sleep(unit * 2);
+    }
+
+    if(token !== playToken) return;
+    playing = false;
+    stopTone(); setSignal(false);
+    updatePlayUI();
+    setPath('', { idle: false });
+    playStatus.textContent = 'Done \u2014 press Play to hear it again.';
+  }
+
+  async function animateChar(ch, chipEl){
+    cancelAnimations();
+    ensureAudio();
+    var token = ++animToken;
+    animating = true;
+    if(chipEl) chipEl.classList.add('active');
+    var code = CHAR_TO_CODE[ch];
+    if(!code){ animating = false; return; }
+    setPath('', { idle: false });
+    await sleep(160);
+    if(token !== animToken) return;
+    var dotDur = Math.max(160, getUnit() * 2);
+    for(var j = 0; j < code.length; j++){
+      if(token !== animToken) return;
+      var sym = code.charAt(j);
+      setPath(currentPath + sym, { idle: false });
+      startTone(); setSignal(true);
+      await sleep(sym === '.' ? dotDur : dotDur * 2.8);
+      stopTone(); setSignal(false);
+      await sleep(210);
+    }
+    if(token !== animToken) return;
+    updateNodeInfo(code);
+    await sleep(1150);
+    if(token !== animToken) return;
+    animating = false;
+    if(chipEl) chipEl.classList.remove('active');
+    setPath('', { idle: false });
+  }
+
+  playBtn.addEventListener('click', playText);
+  stopBtn.addEventListener('click', function(){
+    stopPlayback();
+    setPath('', { idle: false });
+    playStatus.textContent = 'Stopped.';
+  });
+  playInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); playText(); }
+  });
+
+  function buildChips(){
+    chipsEl.innerHTML = '';
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').forEach(function(ch){
+      var b = document.createElement('button');
+      b.className = 'chip';
+      b.setAttribute('aria-label', 'Watch the path for ' + ch + ': ' + displaySymbols(CHAR_TO_CODE[ch]));
+      b.innerHTML = '<b>' + ch + '</b><span>' + compactSymbols(CHAR_TO_CODE[ch]) + '</span>';
+      b.addEventListener('click', function(){ animateChar(ch, b); });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  /* ================= modes ================= */
+  function setMode(nextMode){
+    mode = nextMode;
+    if(quizNextTimer && mode !== 'quiz'){ clearTimeout(quizNextTimer); quizNextTimer = null; }
+    cancelAnimations();
+    document.querySelectorAll('.tab').forEach(function(t){
+      t.classList.toggle('active', t.getAttribute('data-mode') === mode);
+    });
+    quizBanner.hidden = mode !== 'quiz';
+    playbackPanel.hidden = mode !== 'play';
+    learnWrap.hidden = mode === 'quiz';
+    spaceBtn.disabled = mode !== 'free';
+    outputLabel.textContent = mode === 'quiz' ? 'Quiz answers' : 'Decoded message';
+
+    if(mode === 'quiz'){
+      restartQuiz();
+    } else {
+      setPath('', { idle: false });
+    }
+    updateOutput();
+    if(viewReady) fitView(true);
+  }
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){ setMode(t.getAttribute('data-mode')); });
+  });
+
+  /* ================= settings ================= */
+  function updateMeterMark(){
+    meterMark.style.left = 'calc(' + (getThreshold() / 600 * 100).toFixed(1) + '% - 1px)';
+  }
+  function updateSettingLabels(){
+    thresholdVal.textContent = thresholdRange.value + ' ms';
+    gapVal.textContent = gapRange.value + ' ms';
+    speedVal.textContent = speedRange.value + ' wpm';
+    updateMeterMark();
+  }
+  thresholdRange.addEventListener('input', updateSettingLabels);
+  gapRange.addEventListener('input', function(){
+    updateSettingLabels();
+    if(currentPath && !playing && !animating && !pressing) restartIdle();
+  });
+  speedRange.addEventListener('input', updateSettingLabels);
+  [thresholdRange, gapRange, speedRange].forEach(function(r){
+    r.addEventListener('change', function(){ try{ r.blur(); }catch(e){} });
+  });
+  soundToggle.addEventListener('change', function(){ if(!soundToggle.checked) stopTone(); });
+  digitsToggle.addEventListener('change', function(){ if(mode === 'quiz') newTarget(); });
+  hintToggle.addEventListener('change', updateQuizHint);
+
+  /* ================= init ================= */
+  buildTree();
+  renderTree();
+  buildChips();
+  updateSettingLabels();
+  updateQuizStats();
+  setMode('free');
+  updateOutput();
+  updateHighlight();
+  requestAnimationFrame(function(){ fitView(false); });
+})();
+</script>
+</body>
+</html>
